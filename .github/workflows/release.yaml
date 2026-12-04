@@ -72,6 +72,25 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "revision=$revision" >> "$GITHUB_OUTPUT"
 
+      # Integration tests read this from the triggering run to decide whether to
+      # run (they only test the latest track).
+      - name: Write release info
+        if: ${{ matrix.arch == 'amd64' }}
+        env:
+          TRACK: ${{ inputs.track || 'latest' }}
+          VERSION: ${{ steps.publish.outputs.version }}
+          REVISION: ${{ steps.publish.outputs.revision }}
+        run: |
+          printf '{"track": "%s", "version": "%s", "revision": "%s"}\n' \
+            "$TRACK" "$VERSION" "$REVISION" > release-info.json
+          cat release-info.json
+      - name: Upload release info
+        if: ${{ matrix.arch == 'amd64' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-info
+          path: release-info.json
+
       # Only the amd64 revision is tagged; matrix jobs can't pass per-arch outputs to a later job.
       - name: Resolve snap version and revision
         id: snap-info
