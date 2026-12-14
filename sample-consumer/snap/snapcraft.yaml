@@ -80,10 +80,17 @@ parts:
       - PIP_EXTRA_INDEX_URL: https://download.pytorch.org/whl/cpu
     python-packages:
       - optimum[openvino]
+    # Paths are post-organize: these filter the optimum-cli/ tree.
+    # numpy, packaging and openvino* (code and metadata) come from the
+    # openvino-libs content snap.
     stage:
-      - -lib/python3.12/site-packages/openvino*
-      - -lib/python3.12/site-packages/numpy*
-      - -lib/python3.12/site-packages/packaging*
+      - -optimum-cli/lib/python3.12/site-packages/openvino*
+      - -optimum-cli/lib/python3.12/site-packages/numpy*
+      - -optimum-cli/lib/python3.12/site-packages/packaging*
+      - -optimum-cli/lib/python3.12/site-packages/torch/test
+      - -optimum-cli/lib/python3.12/site-packages/torch/include
+      - -optimum-cli/lib/python3.12/site-packages/pip*
+      - -optimum-cli/lib/python3.12/site-packages/setuptools*
       - -**/__pycache__
       - -**/*.pyc
     organize:
@@ -109,6 +116,9 @@ parts:
       - libze-intel-gpu1
       - libigdgmm12
       - libigdgmm-dev
+    stage:
+      - -usr/include
+      - -usr/share/doc
 
   command-chain:
     plugin: dump
