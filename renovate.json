@@ -13,7 +13,7 @@
         "openvinotoolkit/openvino_tokenizers"
       ],
       "groupName": "OpenVINO ecosystem",
-      "minimumReleaseAge": "7 days"
+      "minimumReleaseAge": "3 days"
     }
   ],
   "customManagers": [
@@ -23,7 +23,7 @@
       "matchStrings": [
         "source:\\s+https://github\\.com/(?<depName>[^/\\s]+/[^/.\\s]+)(?:\\.git)?\\s+source-tag:\\s+(?<currentValue>v?[0-9]+\\.[0-9]+\\.[0-9]+(\\.[0-9]+)?)"
       ],
-      "datasourceTemplate": "github-releases",
+      "datasourceTemplate": "{{#if (equals depName 'openvinotoolkit/openvino_tokenizers')}}github-tags{{else}}github-releases{{/if}}",
       "versioningTemplate": "loose"
     },
     {
