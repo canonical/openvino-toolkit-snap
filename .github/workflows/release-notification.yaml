@@ -14,8 +14,8 @@ env:
   SNAP_NAME: openvino-toolkit-2404
   # TODO: replace with the snapcraft.io URL once the store page is available.
   SNAP_STORE_URL: https://snapcraft.io/PLACEHOLDER
-  # TODO: replace with the Test Observer URL once Test Observer is back online.
-  TEST_OBSERVER_RESULTS_URL: https://test-observer.canonical.com/PLACEHOLDER
+  TEST_OBSERVER_URL: https://test-observer.canonical.com
+  TEST_OBSERVER_API_URL: https://test-observer-api.canonical.com
   # (PE) Intel Kobuk - AIML & Graphics, channel ID y94bony48iyu3bbzizxawpaybh.
   # Incoming webhooks take the channel handle, not the ID.
   MATTERMOST_CHANNEL: intel-ai-discussions
@@ -37,6 +37,7 @@ jobs:
           RELEASE_URL: ${{ github.event.release.html_url }}
           RELEASE_DATE: ${{ github.event.release.published_at }}
           RELEASE_BODY: ${{ github.event.release.body }}
+          TEST_OBSERVER_API_KEY: ${{ secrets.TEST_OBSERVER_API_KEY_PRODUCTION }}
         run: |
           set -euo pipefail
 
@@ -93,6 +94,28 @@ jobs:
             changes_line+=" · [full changelog](${changelog})"
           fi
 
+          # Test Observer artefact for this version. The key only has
+          # view_test/change_test, so find it through the test executions,
+          # which carry their artefact. Fall back to the snaps dashboard.
+          to_url="${TEST_OBSERVER_URL}/#/snaps"
+          if [ -n "${TEST_OBSERVER_API_KEY:-}" ] && to_json=$(curl -sf --retry 3 \
+              -H "Authorization: Bearer ${TEST_OBSERVER_API_KEY}" \
+              --get "${TEST_OBSERVER_API_URL}/v1/test-executions" \
+              --data-urlencode families=snap \
+              --data-urlencode "artefacts=${SNAP_NAME}" \
+              --data-urlencode "artefact_versions=${version}" \
+              --data-urlencode artefact_tracks=latest \
+              --data-urlencode limit=50); then
+            to_id=$(jq -r '[.test_executions[].artefact.id] | unique | max // empty' <<< "$to_json")
+            if [ -n "$to_id" ]; then
+              to_url="${TEST_OBSERVER_URL}/#/snaps/${to_id}"
+            else
+              echo "::warning::No Test Observer artefact found for ${SNAP_NAME} ${version}"
+            fi
+          else
+            echo "::warning::Test Observer lookup failed, linking the snaps dashboard"
+          fi
+
           {
             echo "text<<EOF_MESSAGE"
             echo "**New release:** [${SNAP_NAME} ${version} (rev ${revision})](${RELEASE_URL})"
@@ -100,7 +123,7 @@ jobs:
             [ -n "$days_line" ] && echo "$days_line"
             echo "- :bricks: **Snap base:** \`${base}\` · **Arch:** ${arches}"
             echo "- :shopping_trolley: **Store:** [${SNAP_NAME}](${SNAP_STORE_URL}) · \`latest/stable\` rev ${revision}${store_note}"
-            echo "- :test_tube: **Test Observer:** [test results](${TEST_OBSERVER_RESULTS_URL})"
+            echo "- :test_tube: **Test Observer:** [test results](${to_url})"
             echo "$changes_line"
             echo "EOF_MESSAGE"
           } >> "$GITHUB_OUTPUT"
