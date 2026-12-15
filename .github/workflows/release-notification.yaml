@@ -2,10 +2,21 @@ name: Release notification
 
 # Posts a summary to Mattermost when a GitHub release is published. Releases
 # are created by hand once the snap revision has been promoted to
-# latest/stable, so publishing the release is the trigger.
+# latest/stable, so publishing the release is the trigger. It can also be run
+# by hand, e.g. to post an existing release to a test channel or DM.
 on:
   release:
     types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to post (default is the latest GitHub release)
+        required: false
+        default: ""
+      channel:
+        description: Mattermost channel handle or @user (default is intel-ai-discussions)
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -25,18 +36,40 @@ jobs:
     name: Post release to Mattermost
     runs-on: ubuntu-latest
     steps:
+      - name: Find the release
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        run: |
+          set -euo pipefail
+          # Read the release from GitHub so manual runs build the same message.
+          if ! release=$(gh release view ${TAG:+"$TAG"} --repo "$GITHUB_REPOSITORY" \
+              --json tagName,url,publishedAt,body); then
+            echo "::error::No GitHub release found for '${TAG:-latest}'"
+            exit 1
+          fi
+          delimiter="EOF_$(openssl rand -hex 8)"
+          {
+            echo "tag=$(jq -r .tagName <<< "$release")"
+            echo "url=$(jq -r .url <<< "$release")"
+            echo "date=$(jq -r .publishedAt <<< "$release")"
+            echo "body<<${delimiter}"
+            jq -r .body <<< "$release"
+            echo "${delimiter}"
+          } >> "$GITHUB_OUTPUT"
       - name: Check out the release tag
         uses: actions/checkout@v7
         with:
-          ref: ${{ github.event.release.tag_name }}
+          ref: ${{ steps.release.outputs.tag }}
       - name: Build message
         id: message
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.event.release.tag_name }}
-          RELEASE_URL: ${{ github.event.release.html_url }}
-          RELEASE_DATE: ${{ github.event.release.published_at }}
-          RELEASE_BODY: ${{ github.event.release.body }}
+          TAG: ${{ steps.release.outputs.tag }}
+          RELEASE_URL: ${{ steps.release.outputs.url }}
+          RELEASE_DATE: ${{ steps.release.outputs.date }}
+          RELEASE_BODY: ${{ steps.release.outputs.body }}
           TEST_OBSERVER_API_KEY: ${{ secrets.TEST_OBSERVER_API_KEY_PRODUCTION }}
         run: |
           set -euo pipefail
@@ -138,6 +171,6 @@ jobs:
         uses: ./.github/actions/partner-eng-gh-actions/.github/actions/mattermost-bot
         with:
           webhook_url: ${{ secrets.MATTERMOST_WEBHOOK_URL }}
-          to: ${{ env.MATTERMOST_CHANNEL }}
+          to: ${{ inputs.channel || env.MATTERMOST_CHANNEL }}
           username: wfrench
           message: ${{ steps.message.outputs.text }}
