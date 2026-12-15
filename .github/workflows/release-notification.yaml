@@ -1,0 +1,176 @@
+name: Release notification
+
+# Posts a summary to Mattermost when a GitHub release is published. Releases
+# are created by hand once the snap revision has been promoted to
+# latest/stable, so publishing the release is the trigger. It can also be run
+# by hand, e.g. to post an existing release to a test channel or DM.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to post (default is the latest GitHub release)
+        required: false
+        default: ""
+      channel:
+        description: Mattermost channel handle or @user (default is intel-ai-discussions)
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+env:
+  SNAP_NAME: openvino-toolkit-2404
+  # TODO: replace with the snapcraft.io URL once the store page is available.
+  SNAP_STORE_URL: https://snapcraft.io/PLACEHOLDER
+  TEST_OBSERVER_URL: https://test-observer.canonical.com
+  TEST_OBSERVER_API_URL: https://test-observer-api.canonical.com
+  # (PE) Intel Kobuk - AIML & Graphics, channel ID y94bony48iyu3bbzizxawpaybh.
+  # Incoming webhooks take the channel handle, not the ID.
+  MATTERMOST_CHANNEL: intel-ai-discussions
+
+jobs:
+  notify:
+    name: Post release to Mattermost
+    runs-on: ubuntu-latest
+    steps:
+      - name: Find the release
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        run: |
+          set -euo pipefail
+          # Read the release from GitHub so manual runs build the same message.
+          if ! release=$(gh release view ${TAG:+"$TAG"} --repo "$GITHUB_REPOSITORY" \
+              --json tagName,url,publishedAt,body); then
+            echo "::error::No GitHub release found for '${TAG:-latest}'"
+            exit 1
+          fi
+          delimiter="EOF_$(openssl rand -hex 8)"
+          {
+            echo "tag=$(jq -r .tagName <<< "$release")"
+            echo "url=$(jq -r .url <<< "$release")"
+            echo "date=$(jq -r .publishedAt <<< "$release")"
+            echo "body<<${delimiter}"
+            jq -r .body <<< "$release"
+            echo "${delimiter}"
+          } >> "$GITHUB_OUTPUT"
+      - name: Check out the release tag
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ steps.release.outputs.tag }}
+      - name: Build message
+        id: message
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.release.outputs.tag }}
+          RELEASE_URL: ${{ steps.release.outputs.url }}
+          RELEASE_DATE: ${{ steps.release.outputs.date }}
+          RELEASE_BODY: ${{ steps.release.outputs.body }}
+          TEST_OBSERVER_API_KEY: ${{ secrets.TEST_OBSERVER_API_KEY_PRODUCTION }}
+        run: |
+          set -euo pipefail
+
+          # Tags look like <version>-<arch>-rev<revision>, e.g. 2026.4.1-amd64-rev65.
+          version="${TAG%%-*}"
+          revision="${TAG##*-rev}"
+          if ! [[ "$revision" =~ ^[0-9]+$ ]]; then
+            echo "::error::Cannot parse the revision from tag '${TAG}'"
+            exit 1
+          fi
+
+          # Upstream versions, base and architectures from snapcraft.yaml at the tag.
+          read -r base arches ov_tag tok_tag < <(python3 - <<'EOF'
+          import yaml
+          with open("snap/snapcraft.yaml") as f:
+              y = yaml.safe_load(f)
+          parts = y["parts"]
+          print(
+              y["base"],
+              ",".join(sorted(y.get("platforms") or {})) or "amd64",
+              parts["openvino"]["source-tag"],
+              parts["openvino-tokenizers"]["source-tag"],
+          )
+          EOF
+          )
+          arches="${arches//,/, }"
+
+          ov_url="https://github.com/openvinotoolkit/openvino/releases/tag/${ov_tag}"
+          # openvino_tokenizers often has a tag but no GitHub release.
+          tok_url="https://github.com/openvinotoolkit/openvino_tokenizers/tree/${tok_tag}"
+
+          # Days from the upstream OpenVINO release to this release.
+          days_line=""
+          if upstream_date=$(gh api "repos/openvinotoolkit/openvino/releases/tags/${ov_tag}" --jq .published_at); then
+            days=$(( ($(date -d "$RELEASE_DATE" +%s) - $(date -d "$upstream_date" +%s)) / 86400 ))
+            days_line="- :hourglass_flowing_sand: **Upstream → snap:** ${days} days ($(date -u -d "$upstream_date" +%F) → $(date -u -d "$RELEASE_DATE" +%F))"
+          else
+            echo "::warning::No upstream OpenVINO release found for ${ov_tag}"
+          fi
+
+          # Confirm the revision is on latest/stable.
+          stable_rev=$(snap info "$SNAP_NAME" | awk '$1 == "latest/stable:" {print $4}' | tr -d '()')
+          store_note=""
+          if [ "$stable_rev" != "$revision" ]; then
+            echo "::warning::latest/stable is revision '${stable_rev}', not ${revision}"
+            store_note=" :warning: (latest/stable is rev ${stable_rev:-none})"
+          fi
+
+          # PR count and changelog from the generated release notes.
+          prs=$(grep -cE '^\* .* in https://github.com/.*/pull/[0-9]+' <<< "$RELEASE_BODY" || true)
+          changelog=$(grep -oE 'https://github.com/[^ )]+/compare/[^ )[:space:]]+' <<< "$RELEASE_BODY" | head -1 || true)
+          changes_line="- :memo: **Changes:** ${prs} PRs"
+          if [ -n "$changelog" ]; then
+            changes_line+=" · [full changelog](${changelog})"
+          fi
+
+          # Test Observer artefact for this version. The key only has
+          # view_test/change_test, so find it through the test executions,
+          # which carry their artefact. Fall back to the snaps dashboard.
+          to_url="${TEST_OBSERVER_URL}/#/snaps"
+          if [ -n "${TEST_OBSERVER_API_KEY:-}" ] && to_json=$(curl -sf --retry 3 \
+              -H "Authorization: Bearer ${TEST_OBSERVER_API_KEY}" \
+              --get "${TEST_OBSERVER_API_URL}/v1/test-executions" \
+              --data-urlencode families=snap \
+              --data-urlencode "artefacts=${SNAP_NAME}" \
+              --data-urlencode "artefact_versions=${version}" \
+              --data-urlencode artefact_tracks=latest \
+              --data-urlencode limit=50); then
+            to_id=$(jq -r '[.test_executions[].artefact.id] | unique | max // empty' <<< "$to_json")
+            if [ -n "$to_id" ]; then
+              to_url="${TEST_OBSERVER_URL}/#/snaps/${to_id}"
+            else
+              echo "::warning::No Test Observer artefact found for ${SNAP_NAME} ${version}"
+            fi
+          else
+            echo "::warning::Test Observer lookup failed, linking the snaps dashboard"
+          fi
+
+          {
+            echo "text<<EOF_MESSAGE"
+            echo "**New release:** [${SNAP_NAME} ${version} (rev ${revision})](${RELEASE_URL})"
+            echo "- :ocean: **Upstream:** [OpenVINO ${ov_tag}](${ov_url}) · [Tokenizers ${tok_tag}](${tok_url})"
+            [ -n "$days_line" ] && echo "$days_line"
+            echo "- :bricks: **Snap base:** \`${base}\` · **Arch:** ${arches}"
+            echo "- :shopping_trolley: **Store:** [${SNAP_NAME}](${SNAP_STORE_URL}) · \`latest/stable\` rev ${revision}${store_note}"
+            echo "- :test_tube: **Test Observer:** [test results](${to_url})"
+            echo "$changes_line"
+            echo "EOF_MESSAGE"
+          } >> "$GITHUB_OUTPUT"
+      - name: Check out partner-eng-gh-actions
+        uses: actions/checkout@v7
+        with:
+          repository: canonical/partner-eng-gh-actions
+          ref: main
+          token: ${{ secrets.PE_BOT_PAT }}
+          path: .github/actions/partner-eng-gh-actions
+      - name: Post to Mattermost
+        uses: ./.github/actions/partner-eng-gh-actions/.github/actions/mattermost-bot
+        with:
+          webhook_url: ${{ secrets.MATTERMOST_WEBHOOK_URL }}
+          to: ${{ inputs.channel || env.MATTERMOST_CHANNEL }}
+          username: wfrench
+          message: ${{ steps.message.outputs.text }}
