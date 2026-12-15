@@ -23,8 +23,7 @@ permissions:
 
 env:
   SNAP_NAME: openvino-toolkit-2404
-  # TODO: replace with the snapcraft.io URL once the store page is available.
-  SNAP_STORE_URL: https://snapcraft.io/PLACEHOLDER
+  SNAP_STORE_URL: https://snapcraft.io/openvino-toolkit-2404
   TEST_OBSERVER_URL: https://test-observer.canonical.com
   TEST_OBSERVER_API_URL: https://test-observer-api.canonical.com
   # (PE) Intel Kobuk - AIML & Graphics, channel ID y94bony48iyu3bbzizxawpaybh.
@@ -83,7 +82,8 @@ jobs:
           fi
 
           # Upstream versions, base and architectures from snapcraft.yaml at the tag.
-          read -r base arches ov_tag tok_tag < <(python3 - <<'EOF'
+          read -r base arches ov_tag genai_tag < <(python3 - <<'EOF'
+          import re
           import yaml
           with open("snap/snapcraft.yaml") as f:
               y = yaml.safe_load(f)
@@ -92,15 +92,22 @@ jobs:
               y["base"],
               ",".join(sorted(y.get("platforms") or {})) or "amd64",
               parts["openvino"]["source-tag"],
-              parts["openvino-tokenizers"]["source-tag"],
+              # openvino.genai is cloned in the openvino part's override-pull.
+              re.search(
+                  r"git clone -b (\S+) .*openvino\.genai",
+                  parts["openvino"]["override-pull"],
+              ).group(1),
           )
           EOF
           )
           arches="${arches//,/, }"
 
           ov_url="https://github.com/openvinotoolkit/openvino/releases/tag/${ov_tag}"
-          # openvino_tokenizers often has a tag but no GitHub release.
-          tok_url="https://github.com/openvinotoolkit/openvino_tokenizers/tree/${tok_tag}"
+          # Link the GenAI release, or the tag if it has no GitHub release.
+          genai_url="https://github.com/openvinotoolkit/openvino.genai/releases/tag/${genai_tag}"
+          if ! gh api "repos/openvinotoolkit/openvino.genai/releases/tags/${genai_tag}" --silent; then
+            genai_url="https://github.com/openvinotoolkit/openvino.genai/tree/${genai_tag}"
+          fi
 
           # Days from the upstream OpenVINO release to this release.
           days_line=""
@@ -152,7 +159,7 @@ jobs:
           {
             echo "text<<EOF_MESSAGE"
             echo "**New release:** [${SNAP_NAME} ${version} (rev ${revision})](${RELEASE_URL})"
-            echo "- :ocean: **Upstream:** [OpenVINO ${ov_tag}](${ov_url}) · [Tokenizers ${tok_tag}](${tok_url})"
+            echo "- :ocean: **Upstream:** [OpenVINO ${ov_tag}](${ov_url}) · [GenAI ${genai_tag}](${genai_url})"
             [ -n "$days_line" ] && echo "$days_line"
             echo "- :bricks: **Snap base:** \`${base}\` · **Arch:** ${arches}"
             echo "- :shopping_trolley: **Store:** [${SNAP_NAME}](${SNAP_STORE_URL}) · \`latest/stable\` rev ${revision}${store_note}"
