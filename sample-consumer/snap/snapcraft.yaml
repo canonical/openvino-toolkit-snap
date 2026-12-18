@@ -87,6 +87,14 @@ parts:
       - PIP_EXTRA_INDEX_URL: https://download.pytorch.org/whl/cpu
     python-packages:
       - optimum[openvino]
+      # torch 2.16 no longer exports torch.jit.trace, which the OpenVINO
+      # 2026.5 PyTorch frontend uses to convert models.
+      - torch<2.16
+    # The plugin points script shebangs at $SNAP/bin/python3, which the
+    # organize below moves away. Use python3 from PATH instead.
+    override-build: |
+      craftctl default
+      grep -lr '^#!.*/bin/python3' "$CRAFT_PART_INSTALL/bin" | xargs -r sed -i '1s|^#!.*/bin/python3.*$|#!/usr/bin/env python3|'
     # Paths are post-organize: these filter the optimum-cli/ tree.
     # numpy, packaging and openvino* (code and metadata) come from the
     # openvino-libs content snap.
