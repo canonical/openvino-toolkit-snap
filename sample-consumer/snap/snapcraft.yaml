@@ -53,7 +53,9 @@ apps:
       - npu-libs # Intel NPU access (libs)
       - openvino-libs # OpenVINO runtime
     environment:
-      LD_LIBRARY_PATH: $SNAP/npu-libs:$LD_LIBRARY_PATH
+      # core26 has no python3: use the interpreter staged by optimum-cli.
+      PATH: $SNAP/optimum-cli/usr/bin:$SNAP/optimum-cli/bin:$PATH
+      LD_LIBRARY_PATH: $SNAP/npu-libs:$SNAP/optimum-cli/lib:$SNAP/optimum-cli/usr/lib:$LD_LIBRARY_PATH
       PYTHONPATH: $SNAP/lib/python3.14/site-packages:$PYTHONPATH
       OCL_ICD_VENDORS: $SNAP/etc/OpenCL/vendors
 
