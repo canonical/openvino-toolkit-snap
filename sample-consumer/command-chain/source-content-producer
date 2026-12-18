@@ -5,6 +5,12 @@
 
 shopt -s nullglob
 
+if [ ! -d "${SNAP}/openvino/command-chain" ]; then
+  echo "Error: OpenVINO content not found at ${SNAP}/openvino." >&2
+  echo "Run 'sudo snap connect ${SNAP_INSTANCE_NAME}:openvino-libs openvino-toolkit-2604:openvino-libs'." >&2
+  exit 1
+fi
+
 for wrapper in \
   "${SNAP}"/openvino/command-chain/openvino-launch* ;
 do

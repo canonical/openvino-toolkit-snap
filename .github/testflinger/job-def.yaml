@@ -39,6 +39,8 @@ test_data:
 
     _put attachments/test/sample-consumer.snap :/home/ubuntu/sample-consumer.snap
     _run sudo snap install --dangerous /home/ubuntu/sample-consumer.snap
+    # Local (--dangerous) installs don't auto-connect.
+    _run sudo snap connect openvino-sample-consumer:openvino-libs openvino-toolkit-2604:openvino-libs
     _run sudo snap install checkbox26
     _put attachments/test/checkbox-openvino-toolkit-2604.snap :/home/ubuntu/checkbox-openvino-toolkit-2604.snap
     _run sudo snap install --dangerous --classic /home/ubuntu/checkbox-openvino-toolkit-2604.snap
