@@ -66,7 +66,7 @@ parts:
         arm64) genai_lib_dir=aarch64 ;;
       esac
       genai_lib=$(readlink -f "$CRAFT_PRIME/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/libopenvino_genai.so")
-      ln -s "../../../lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/${genai_lib##*/}" \
+      ln -sf "../../../lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/${genai_lib##*/}" \
         "$CRAFT_PRIME/usr/runtime/lib/$genai_lib_dir/${genai_lib##*/}"
     build-packages:
       - ca-certificates
