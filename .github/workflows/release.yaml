@@ -115,11 +115,11 @@ jobs:
           ref: ${{ inputs.source_ref || github.ref }}
           fetch-depth: 0
       - name: Download release info
-        uses: actions/download-artifact@v7
+        uses: actions/download-artifact@v8
         with:
           name: release-info
       - name: Download the snaps
-        uses: actions/download-artifact@v7
+        uses: actions/download-artifact@v8
         with:
           pattern: snap-*
           path: release-assets
