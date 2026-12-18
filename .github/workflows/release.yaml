@@ -61,7 +61,7 @@ jobs:
         id: publish
         shell: bash
         env:
-          SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAP_STORE_PE_BOT }}
+          SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAP_STORE_OPENVINO_TOOLKIT_2604 }}
           SNAP_FILE: ${{ steps.build.outputs.snap }}
           RELEASE_TRACK: ${{ inputs.track || 'latest' }}
         run: |
