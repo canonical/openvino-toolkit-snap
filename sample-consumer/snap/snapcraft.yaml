@@ -1,8 +1,8 @@
 name: openvino-sample-consumer
-base: core24
+base: core26
 summary: Sample OpenVINO content consumer for testing and validation
 description: |
-  This snap is used for validating the openvino-toolkit-2404 snap.
+  This snap is used for validating the openvino-toolkit-2604 snap.
 version: 1.0.0
 
 grade: devel
@@ -25,11 +25,11 @@ package-repositories:
 plugs:
   npu-libs:
     interface: content
-    content: npu-libs-2404
+    content: npu-libs-2604
     target: $SNAP/npu-libs
   openvino-libs:
     interface: content
-    content: openvino-libs-2404
+    content: openvino-libs-2604
     target: $SNAP/openvino
 
 apps:
@@ -41,7 +41,7 @@ apps:
       - openvino-libs # OpenVINO runtime
       - accel
     environment:
-      PYTHONPATH: $SNAP/optimum-cli/lib/python3.12/site-packages:$PYTHONPATH
+      PYTHONPATH: $SNAP/optimum-cli/lib/python3.14/site-packages:$PYTHONPATH
       PATH: $SNAP/optimum-cli/usr/bin:$SNAP/optimum-cli/bin:$PATH
       LD_LIBRARY_PATH: $SNAP/optimum-cli/lib:$SNAP/optimum-cli/usr/lib:$LD_LIBRARY_PATH
   validate-openvino:
@@ -54,7 +54,7 @@ apps:
       - openvino-libs # OpenVINO runtime
     environment:
       LD_LIBRARY_PATH: $SNAP/npu-libs:$LD_LIBRARY_PATH
-      PYTHONPATH: $SNAP/lib/python3.12/site-packages:$PYTHONPATH
+      PYTHONPATH: $SNAP/lib/python3.14/site-packages:$PYTHONPATH
       OCL_ICD_VENDORS: $SNAP/etc/OpenCL/vendors
 
 parts:
@@ -62,9 +62,9 @@ parts:
     plugin: cmake
     source: cmake/
     build-snaps:
-      - openvino-toolkit-2404/latest/edge
+      - openvino-toolkit-2604/latest/edge
     build-environment:
-      - OPENVINO_SNAP: /snap/openvino-toolkit-2404/current
+      - OPENVINO_SNAP: /snap/openvino-toolkit-2604/current
 
   python-src:
     source: src/
@@ -76,6 +76,13 @@ parts:
   optimum-cli:
     source: .
     plugin: python
+    # core26 has no Python, and the python plugin needs one in the payload.
+    # The venv is made with the staged interpreter, so ensurepip must be
+    # staged too (python3-venv).
+    stage-packages:
+      - python3-minimal
+      - libpython3-stdlib
+      - python3-venv
     build-environment:
       - PIP_EXTRA_INDEX_URL: https://download.pytorch.org/whl/cpu
     python-packages:
@@ -84,13 +91,13 @@ parts:
     # numpy, packaging and openvino* (code and metadata) come from the
     # openvino-libs content snap.
     stage:
-      - -optimum-cli/lib/python3.12/site-packages/openvino*
-      - -optimum-cli/lib/python3.12/site-packages/numpy*
-      - -optimum-cli/lib/python3.12/site-packages/packaging*
-      - -optimum-cli/lib/python3.12/site-packages/torch/test
-      - -optimum-cli/lib/python3.12/site-packages/torch/include
-      - -optimum-cli/lib/python3.12/site-packages/pip*
-      - -optimum-cli/lib/python3.12/site-packages/setuptools*
+      - -optimum-cli/lib/python3.14/site-packages/openvino*
+      - -optimum-cli/lib/python3.14/site-packages/numpy*
+      - -optimum-cli/lib/python3.14/site-packages/packaging*
+      - -optimum-cli/lib/python3.14/site-packages/torch/test
+      - -optimum-cli/lib/python3.14/site-packages/torch/include
+      - -optimum-cli/lib/python3.14/site-packages/pip*
+      - -optimum-cli/lib/python3.14/site-packages/setuptools*
       - -**/__pycache__
       - -**/*.pyc
     organize:
