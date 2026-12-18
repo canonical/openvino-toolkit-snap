@@ -55,6 +55,12 @@ parts:
       craftctl set version="$(git describe --tags | tr -d 'v')"
       git submodule update --init --recursive
       git clone -b 2026.5.1.0 --recursive https://github.com/openvinotoolkit/openvino.genai.git
+      # GCC 15 only takes names for aarch64-autovec-preference; upstream
+      # switches to the named value from GCC 16, so the arm64 build fails with
+      # "unknown autovec preference '1'". 1 was asimd-only.
+      sed -i 's/--param=aarch64-autovec-preference=1/--param=aarch64-autovec-preference=asimd-only/' \
+        cmake/developer_package/compile_flags/functions.cmake
+      grep -q 'aarch64-autovec-preference=asimd-only' cmake/developer_package/compile_flags/functions.cmake
     override-build: |
       # openvino build requires recent version of setuptools
       pip install --upgrade setuptools --break-system-packages
