@@ -6,7 +6,7 @@ on:
     types:
       - completed
     branches:
-      - openvino-toolkit-2404
+      - openvino-toolkit-2604
   workflow_dispatch:
 
 concurrency:
@@ -14,7 +14,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  CHECKBOX_PROVIDER_NAME: checkbox-openvino-toolkit-2404
+  CHECKBOX_PROVIDER_NAME: checkbox-openvino-toolkit-2604
   SAMPLE_CONSUMER_NAME: sample-consumer
   TEST_OBSERVER_URL: https://test-observer-api.canonical.com
   # Lab history release to select devices from and record results under.
@@ -70,7 +70,7 @@ jobs:
         id: snap-info
         run: |
           for attempt in {1..5}; do
-            edge_line=$(snap info openvino-toolkit-2404 | grep latest/edge || true)
+            edge_line=$(snap info openvino-toolkit-2604 | grep latest/edge || true)
             [ -n "$edge_line" ] && break
             echo "snap info returned no latest/edge line (attempt $attempt), retrying..."
             sleep 60
@@ -101,6 +101,7 @@ jobs:
         uses: snapcore/action-build@v1
         id: build
         with:
+          snapcraft-channel: 9.x/stable
           path: ${{ steps.snapcraft-yaml.outputs.project-root }}
           snapcraft-args: "-o ${{ env.CHECKBOX_PROVIDER_NAME }}.snap"
       - name: Upload snap artifact
@@ -126,6 +127,7 @@ jobs:
         uses: snapcore/action-build@v1
         id: build
         with:
+          snapcraft-channel: 9.x/stable
           path: ${{ steps.snapcraft-yaml.outputs.project-root }}
           snapcraft-args: "-o ${{ env.SAMPLE_CONSUMER_NAME }}.snap"
       - name: Upload snap artifact
@@ -388,7 +390,7 @@ jobs:
           count=$(jq '.runs | length' "$metadata")
           for ((i = 0; i < count; i++)); do
             jq --arg test_plan "$TEST_PLAN" --argjson i "$i" '{
-              name: "openvino-toolkit-2404",
+              name: "openvino-toolkit-2604",
               version: .snap.version,
               arch: "amd64",
               test_plan: $test_plan,

@@ -7,7 +7,7 @@ on:
       - 'command-chain/**'
       - '.github/workflows/release.yaml'
     branches:
-      - openvino-toolkit-2404
+      - openvino-toolkit-2604
   workflow_dispatch:
     inputs:
       source_ref:
@@ -48,6 +48,7 @@ jobs:
         uses: snapcore/action-build@v1
         id: build
         with:
+          snapcraft-channel: 9.x/stable
           path: ${{ steps.snapcraft-yaml.outputs.project-root }}
       - name: Review the built snap
         uses: diddlesnaps/snapcraft-review-action@v1
@@ -94,7 +95,7 @@ jobs:
       # Only the amd64 revision is tagged; matrix jobs can't pass per-arch outputs to a later job.
       - name: Resolve snap version and revision
         id: snap-info
-        if: ${{ matrix.arch == 'amd64' && github.ref == 'refs/heads/openvino-toolkit-2404' }}
+        if: ${{ matrix.arch == 'amd64' && github.ref == 'refs/heads/openvino-toolkit-2604' }}
         env:
           VERSION: ${{ steps.publish.outputs.version }}
           REVISION: ${{ steps.publish.outputs.revision }}

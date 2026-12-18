@@ -20,7 +20,7 @@ export GI_TYPELIB_PATH=$SNAP/usr/lib/girepository-1.0:$SNAP/usr/lib/$ARCH/girepo
 export PATH="$SNAP/usr/sbin:$SNAP/sbin:$SNAP/usr/bin:$SNAP/bin:/snap/bin:$PATH"
 export ALSA_CONFIG_PATH=$SNAP/usr/share/alsa/alsa.conf:$SNAP/usr/share/alsa/pcm/default.conf
 export PYTHONPATH="$SNAP/lib:$SNAP/usr/lib/python3/dist-packages:$PYTHONPATH"
-export PATH="$SNAP/providers/checkbox-provider-openvino-toolkit-2404/bin/:$PATH"
+export PATH="$SNAP/providers/checkbox-provider-openvino-toolkit-2604/bin/:$PATH"
 
 if [ -e $RUNTIME/wrapper_common_classic ]; then
   . $RUNTIME/wrapper_common_classic
@@ -31,6 +31,6 @@ fi
 # Ensure python3 interpreter from provider snap is used rather than the one from
 # the checkbox24 snap. This enables better host OS support by ensuring that the
 # python interpreter is using libs from core24 rather than the host.
-export PATH="$SNAP/usr/bin:$SNAP/providers/checkbox-provider-openvino-toolkit-2404/bin/:$PATH"
+export PATH="$SNAP/usr/bin:$SNAP/providers/checkbox-provider-openvino-toolkit-2604/bin/:$PATH"
 
 exec "$@"

@@ -2,14 +2,14 @@
 
 optional_arg=$1
 if [ "${optional_arg}" = "--install_from_store" ]; then
-  echo "Installing openvino-toolkit-2404 from latest/stable in the Snap Store."
-  sudo snap install openvino-toolkit-2404
+  echo "Installing openvino-toolkit-2604 from latest/stable in the Snap Store."
+  sudo snap install openvino-toolkit-2604
 fi
 
-if ! snap list openvino-toolkit-2404 2>&1 >/dev/null
+if ! snap list openvino-toolkit-2604 2>&1 >/dev/null
 then
-  echo "Error: openvino-toolkit-2404 snap is not installed!"
-  echo "Either install the openvino-toolkit-2404 snap locally or from the store (using --install_from_store)"
+  echo "Error: openvino-toolkit-2604 snap is not installed!"
+  echo "Either install the openvino-toolkit-2604 snap locally or from the store (using --install_from_store)"
   exit 1
 fi
 

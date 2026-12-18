@@ -134,6 +134,8 @@ parts:
       - -usr/bin/intel_gpu_time
       - -usr/bin/intel_gtt
       - -usr/bin/intel_guc_logger
+      - -usr/bin/intel_hdcp
+      - -usr/bin/intel_tiling_detect
       - -usr/bin/intel_gvtg_test
       - -usr/bin/intel_infoframes
       - -usr/bin/intel_l3_parity

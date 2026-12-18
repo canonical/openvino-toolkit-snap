@@ -1,5 +1,5 @@
-name: checkbox-openvino-toolkit-2404
-summary: Checkbox tests for the openvino-toolkit-2404 snap
+name: checkbox-openvino-toolkit-2604
+summary: Checkbox tests for the openvino-toolkit-2604 snap
 description: |
   Collection of tests for the OpenVINO Python API
 version: '1.0.0'
@@ -8,8 +8,8 @@ grade: stable
 
 base: core24
 
-# Here are the available applications of the OpenVINO Tookit 2404 checkbox provider snap
-# To run : snap run checkbox-openvino-toolkit-2404.<app>
+# Here are the available applications of the OpenVINO Toolkit 2604 checkbox provider snap
+# To run : snap run checkbox-openvino-toolkit-2604.<app>
 #
 # checkbox-cli:
 #   - checkbox client, can be used to talk to the checkbox daemon
@@ -45,9 +45,9 @@ apps:
     command: bin/install-full-deps
 
 parts:
-  checkbox-provider-openvino-toolkit-2404:
+  checkbox-provider-openvino-toolkit-2604:
     plugin: dump
-    source: ./checkbox-provider-openvino-toolkit-2404
+    source: ./checkbox-provider-openvino-toolkit-2604
     source-type: local
     build-snaps:
       - checkbox-provider-tools
@@ -64,7 +64,7 @@ parts:
       for path in $(find "/snap/checkbox24/current/providers/" -mindepth 1 -maxdepth 1 -type d); do export PROVIDERPATH=$path${PROVIDERPATH:+:$PROVIDERPATH}; done
       checkbox-provider-tools validate
       checkbox-provider-tools build
-      checkbox-provider-tools install --layout=relocatable --prefix=/providers/checkbox-provider-openvino-toolkit-2404 --root="$SNAPCRAFT_PART_INSTALL"
+      checkbox-provider-tools install --layout=relocatable --prefix=/providers/checkbox-provider-openvino-toolkit-2604 --root="$SNAPCRAFT_PART_INSTALL"
 
   bin:
     plugin: dump

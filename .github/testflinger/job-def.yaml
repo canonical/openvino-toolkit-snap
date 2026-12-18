@@ -5,7 +5,7 @@ provision_data:
 test_data:
   attachments:
     - local: REPLACE_ATTACHMENT_1
-      agent: "checkbox-openvino-toolkit-2404.snap"
+      agent: "checkbox-openvino-toolkit-2604.snap"
     - local: REPLACE_ATTACHMENT_2
       agent: "sample-consumer.snap"
     - local: ".github/testflinger/set-device-access.sh"
@@ -35,13 +35,13 @@ test_data:
     _run sudo rm -f /etc/apt/sources.list.d/google-chrome.list
 
     _run sudo snap refresh
-    _run sudo snap install openvino-toolkit-2404 --channel latest/edge
+    _run sudo snap install openvino-toolkit-2604 --channel latest/edge
 
     _put attachments/test/sample-consumer.snap :/home/ubuntu/sample-consumer.snap
     _run sudo snap install --dangerous /home/ubuntu/sample-consumer.snap
     _run sudo snap install checkbox24
-    _put attachments/test/checkbox-openvino-toolkit-2404.snap :/home/ubuntu/checkbox-openvino-toolkit-2404.snap
-    _run sudo snap install --dangerous --classic /home/ubuntu/checkbox-openvino-toolkit-2404.snap
+    _put attachments/test/checkbox-openvino-toolkit-2604.snap :/home/ubuntu/checkbox-openvino-toolkit-2604.snap
+    _run sudo snap install --dangerous --classic /home/ubuntu/checkbox-openvino-toolkit-2604.snap
 
     _put attachments/test/set-device-access.sh :/home/ubuntu/set-device-access.sh
 
@@ -50,9 +50,9 @@ test_data:
     # Run 1: original debs and kernel from the certified image
     # Run 2: upgraded debs and kernel, following a reboot
     #
-    _run checkbox-openvino-toolkit-2404.install-full-deps
+    _run checkbox-openvino-toolkit-2604.install-full-deps
     _run sudo bash set-device-access.sh
-    _run checkbox-openvino-toolkit-2404.test-runner-automated
+    _run checkbox-openvino-toolkit-2604.test-runner-automated
     mkdir -p artifacts
     _get '/home/ubuntu/.local/share/checkbox-ng/*.tar.xz' artifacts/
 
@@ -63,5 +63,5 @@ test_data:
     wait-for-ssh --allow-degraded --times 60
 
     _run sudo bash set-device-access.sh
-    _run checkbox-openvino-toolkit-2404.test-runner-automated
+    _run checkbox-openvino-toolkit-2604.test-runner-automated
     _get '/home/ubuntu/.local/share/checkbox-ng/*.tar.xz' artifacts/

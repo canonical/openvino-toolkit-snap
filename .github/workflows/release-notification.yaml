@@ -22,8 +22,8 @@ permissions:
   contents: read
 
 env:
-  SNAP_NAME: openvino-toolkit-2404
-  SNAP_STORE_URL: https://snapcraft.io/openvino-toolkit-2404
+  SNAP_NAME: openvino-toolkit-2604
+  SNAP_STORE_URL: https://snapcraft.io/openvino-toolkit-2604
   TEST_OBSERVER_URL: https://test-observer.canonical.com
   TEST_OBSERVER_API_URL: https://test-observer-api.canonical.com
   # (PE) Intel Kobuk - AIML & Graphics, channel ID y94bony48iyu3bbzizxawpaybh.

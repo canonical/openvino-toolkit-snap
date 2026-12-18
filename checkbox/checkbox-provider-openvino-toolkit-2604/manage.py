@@ -14,8 +14,8 @@ from plainbox.provider_manager import setup, N_
 # (optional)
 
 setup(
-    name='com.canonical.certification:openvino-toolkit-2404',
+    name='com.canonical.certification:openvino-toolkit-2604',
     version="1.0",
-    description=N_("The com.canonical.certification:openvino-toolkit-2404 provider"),
-    gettext_domain="com_canonical_certification_openvino_toolkit_2404",
+    description=N_("The com.canonical.certification:openvino-toolkit-2604 provider"),
+    gettext_domain="com_canonical_certification_openvino_toolkit_2604",
 )

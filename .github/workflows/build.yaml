@@ -29,11 +29,12 @@ jobs:
         uses: snapcore/action-build@v1
         id: build
         with:
+          snapcraft-channel: 9.x/stable
           path: ${{ steps.snapcraft-yaml.outputs.project-root }}
       - name: Upload snap artifact
         uses: actions/upload-artifact@v7
         with:
-          name: openvino-toolkit-2404-${{ github.event.pull_request.head.sha || github.sha }}
+          name: openvino-toolkit-2604-${{ github.event.pull_request.head.sha || github.sha }}
           path: ${{ steps.build.outputs.snap }}
           retention-days: 30
       - name: Review the built snap
